@@ -8,6 +8,7 @@
   <!-- Font + icons -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<script src="https://webgazer.cs.brown.edu/webgazer.js"></script>
 
   <style>
     /* ---------- Theme variables (black + dark yellow) ---------- */
@@ -177,6 +178,17 @@
   </style>
 </head>
 <body>
+  <div id="gazePointer" style="
+  position:fixed;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:red;
+  opacity:0.6;
+  pointer-events:none;
+  z-index:9999;
+"></div>
+
   <div class="wrap">
 
     <!-- NAV -->
@@ -857,6 +869,50 @@
     renderPopular();
     renderCart();
     renderWishlist();
+     window.onload = () => {
+    webgazer.setRegression('ridge')
+      .showVideoPreview(true)          // show webcam preview
+      .showFaceOverlay(true)           // show face outline
+      .showPredictionPoints(true)      // show gaze dots
+      .setGazeListener((data) => {
+        if (!data) return;
+        const pointer = document.getElementById('gazePointer');
+        pointer.style.left = data.x + 'px';
+        pointer.style.top = data.y + 'px';
+      }).begin();
+
+    // 👁️ Auto-scroll with eyes
+    setInterval(() => {
+      const pointer = document.getElementById('gazePointer');
+      const y = parseFloat(pointer.style.top);
+      if (y < window.innerHeight * 0.2) window.scrollBy(0, -10);
+      else if (y > window.innerHeight * 0.8) window.scrollBy(0, 10);
+    }, 200);
+
+    // 👁️ Auto-click buttons when stared at for 1.5s
+    let gazeTarget = null, gazeStart = null;
+    setInterval(() => {
+      const pointer = document.getElementById('gazePointer');
+      const x = parseFloat(pointer.style.left);
+      const y = parseFloat(pointer.style.top);
+      const elements = document.elementsFromPoint(x, y);
+      const btn = elements.find(el => el.tagName === 'BUTTON' || el.classList.contains('btn'));
+      if (btn) {
+        btn.style.outline = '3px solid lime';
+        if (gazeTarget !== btn) {
+          gazeTarget = btn;
+          gazeStart = Date.now();
+        } else if (Date.now() - gazeStart > 1500) {
+          btn.click();
+          btn.style.outline = 'none';
+          gazeStart = Date.now() + 3000; // small cooldown
+        }
+      } else if (gazeTarget) {
+        gazeTarget.style.outline = 'none';
+        gazeTarget = null;
+      }
+    }, 200);
+  };
 
   </script>
 </body>
